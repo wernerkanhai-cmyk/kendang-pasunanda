@@ -1,0 +1,81 @@
+/* Welkomstpagina — wit, zwart en rood uit de klassieke kendangnotatie. */
+.landing {
+  --red: #b80000;
+  --gutter: max(5vw, 16px);
+  color-scheme: light;
+  background: #fff;
+  color: #14161f;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  flex: 1;
+  overflow-x: clip;
+}
+.landing * { min-width: 0; }
+.landing :is(h1, h2, p) { user-select: text; -webkit-user-select: text; }
+.landing h2 { font-size: 1.25rem; line-height: 1.25; text-wrap: balance; }
+.landing p { max-width: 62ch; }
+.landing :is(a, button, input):focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+
+.landing-lang {
+  display: flex; justify-content: flex-end; gap: 0.25rem;
+  padding: max(0.5rem, env(safe-area-inset-top)) var(--gutter) 0;
+}
+.landing-lang button { min-height: 44px; padding: 0 0.6rem; font-size: 0.9rem; color: #4b5563; }
+.landing-lang button[aria-pressed='true'] { color: #14161f; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; }
+
+.landing-hero {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+  gap: clamp(1.5rem, 5vw, 5rem); align-items: center;
+  max-width: calc(1160px + 2 * var(--gutter)); margin: 0 auto;
+  padding: clamp(1rem, 3vw, 2.5rem) var(--gutter) clamp(2rem, 4vw, 3.5rem);
+}
+.landing-hero h1 { font-size: clamp(2.3rem, 5.5vw, 4rem); line-height: 1.05; letter-spacing: -0.03em; text-wrap: balance; }
+.landing-lead { font-size: clamp(1.15rem, 2vw, 1.4rem); line-height: 1.4; margin-top: 1rem; }
+.landing-intro { margin-top: 1.75rem; }
+.landing-intro h2 { color: var(--red); }
+.landing-intro p { margin-top: 0.3rem; }
+
+/* De app staat half op rood, half op wit. */
+.landing-stage {
+  background: linear-gradient(var(--red) 72%, #fff 72%);
+  padding: clamp(1.5rem, 4vw, 3.5rem) var(--gutter) 0;
+}
+.landing-stage img {
+  display: block; width: 100%; max-width: 1160px; height: auto; margin: 0 auto;
+  border-radius: 10px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+
+.landing-features {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem clamp(1.5rem, 5vw, 5rem);
+  max-width: calc(1160px + 2 * var(--gutter)); margin: 0 auto;
+  padding: clamp(2.5rem, 5vw, 4.5rem) var(--gutter);
+}
+.landing-features p, .landing-drums p { margin-top: 0.4rem; }
+
+.landing-drums {
+  display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: clamp(1rem, 4vw, 4rem); align-items: center;
+  max-width: calc(1160px + 2 * var(--gutter)); margin: 0 auto;
+  padding: 0 var(--gutter) clamp(2rem, 4vw, 4rem);
+}
+.landing-drums img { width: 100%; height: auto; }
+.landing-drums h2 { font-size: clamp(1.5rem, 3vw, 2.1rem); line-height: 1.15; }
+.landing-try {
+  margin-top: 1.4rem; min-height: 48px; padding: 0 1.5rem;
+  background: var(--red); color: #fff; font-size: 1.05rem; font-weight: 600; border-radius: 6px;
+}
+.landing-try:hover { background: #8f0000; }
+
+.landing-footer {
+  background: #14161f; color: #d5d9e0; font-size: 0.95rem;
+  padding: 2rem var(--gutter) max(2rem, env(safe-area-inset-bottom));
+}
+.landing-footer p { max-width: 1160px; margin: 0 auto; }
+.landing-footer p + p { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-top: 1.2rem; }
+.landing-footer a { color: #fff; }
+
+@media (max-width: 760px) {
+  .landing-hero, .landing-features, .landing-drums { grid-template-columns: minmax(0, 1fr); }
+  .landing-form form { max-width: none !important; }
+}

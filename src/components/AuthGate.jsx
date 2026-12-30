@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { useT } from '../i18n';
+import { useT, useLanguage } from '../i18n';
+import Landing from './Landing';
 
 export default function AuthGate({ children }) {
   const { user, loading, recoveryMode, signIn, signUp, resetPassword, setNewPassword } = useAuth();
@@ -13,6 +14,7 @@ export default function AuthGate({ children }) {
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
   const t = useT();
+  const { language } = useLanguage();
 
   if (loading) {
     return (
@@ -84,17 +86,27 @@ export default function AuthGate({ children }) {
     }
   };
 
+  const startSignup = () => {
+    setMode('signup');
+    setError('');
+    setInfo('');
+    const field = document.getElementById('auth-email');
+    field?.scrollIntoView({ block: 'center' });
+    field?.focus();
+  };
+
   return (
-    <div style={fullScreen}>
+    <Landing onTry={startSignup}>
       <form onSubmit={handleSubmit} style={form} autoComplete="on">
-        <div style={title}>Kendang Pasunanda</div>
-        <div style={subtitle}>
+        <div style={title}>
           {mode === 'signin' && t('signinSubtitle')}
           {mode === 'signup' && t('signupSubtitle')}
           {mode === 'forgot' && t('forgotSubtitle')}
         </div>
 
         <input
+          id="auth-email"
+          aria-label={t('emailPlaceholder')}
           type="email"
           name="username"
           autoComplete="username"
@@ -112,6 +124,7 @@ export default function AuthGate({ children }) {
           <input
             type="password"
             name="password"
+            aria-label={t('pwPlaceholder')}
             autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
             autoCapitalize="none"
             autoCorrect="off"
@@ -128,6 +141,13 @@ export default function AuthGate({ children }) {
         {error && <div style={errorBox}>{error}</div>}
         {info && <div style={infoBox}>{info}</div>}
 
+        {mode === 'signup' && (
+          <div style={note}>
+            {t('privacySignupNote')}{' '}
+            <a href={`/privacy.html#${language}`} style={{ color: '#e2e8f0' }}>{t('privacyLink')}</a>
+          </div>
+        )}
+
         <button type="submit" disabled={busy} style={submitBtn}>
           {busy ? '…' : mode === 'signin' ? t('signinBtn') : mode === 'signup' ? t('signupBtn') : t('sendResetBtn')}
         </button>
@@ -136,7 +156,7 @@ export default function AuthGate({ children }) {
           <button
             type="button"
             onClick={() => { setMode(m => m === 'signin' ? 'signup' : 'signin'); setError(''); setInfo(''); }}
-            style={switchBtn}
+            style={signupBtn}
           >
             {mode === 'signin' ? t('toSignup') : t('toSignin')}
           </button>
@@ -159,9 +179,8 @@ export default function AuthGate({ children }) {
             {t('backToSignin')}
           </button>
         )}
-        <div style={copyright}>{t('copyright')(new Date().getFullYear())}</div>
       </form>
-    </div>
+    </Landing>
   );
 }
 
@@ -172,7 +191,7 @@ const fullScreen = {
 const form = {
   display: 'flex', flexDirection: 'column', gap: '0.75rem',
   background: '#1e293b', border: '1px solid #334155',
-  borderRadius: '8px', padding: '2rem', minWidth: '280px',
+  borderRadius: '8px', padding: '2rem', width: '100%', maxWidth: '380px',
 };
 const title = { color: '#e2e8f0', fontWeight: 'bold', fontSize: '1.1rem', textAlign: 'center' };
 const subtitle = { color: '#94a3b8', fontSize: '0.85rem', textAlign: 'center', marginBottom: '0.5rem' };
@@ -190,9 +209,7 @@ const submitBtn = {
 };
 const switchBtn = {
   background: 'transparent', color: '#94a3b8', border: 'none',
-  fontSize: '0.8rem', cursor: 'pointer', padding: '0.25rem',
+  fontSize: '0.9rem', cursor: 'pointer', padding: '0.4rem',
 };
-const copyright = {
-  color: '#475569', fontSize: '0.65rem', textAlign: 'center',
-  marginTop: '0.5rem', letterSpacing: '0.02em',
-};
+const note = { color: '#94a3b8', fontSize: '0.8rem', lineHeight: 1.45 };
+const signupBtn = { ...switchBtn, color: '#e2e8f0', border: '1px solid #64748b', borderRadius: '4px', padding: '0.6rem' };
