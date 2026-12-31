@@ -10,6 +10,7 @@ export default function AuthGate({ children }) {
   const [recoveryPw2, setRecoveryPw2] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
@@ -79,6 +80,13 @@ export default function AuthGate({ children }) {
     setError('');
     setInfo('');
     setBusy(true);
+    // Lees wat er echt in de velden staat: automatisch invullen door de browser
+    // komt niet altijd als wijziging bij React binnen.
+    const fields = new FormData(e.currentTarget);
+    const email = String(fields.get('username') ?? '');
+    const password = String(fields.get('password') ?? '');
+    setEmail(email);
+    if (mode !== 'forgot') setPassword(password);
     try {
       if (mode === 'signin') {
         const { error: err } = await signIn(email.trim(), password);
@@ -93,7 +101,7 @@ export default function AuthGate({ children }) {
         setInfo(t('resetLinkSent'));
       }
     } catch (err) {
-      setError(err?.message ?? t('somethingWrong'));
+      setError(err?.code === 'invalid_credentials' ? t('wrongLogin') : err?.message ?? t('somethingWrong'));
     } finally {
       setBusy(false);
     }
@@ -135,7 +143,7 @@ export default function AuthGate({ children }) {
         />
         {mode !== 'forgot' && (
           <input
-            type="password"
+            type={showPassword ? 'text' : 'password'}
             name="password"
             aria-label={t('pwPlaceholder')}
             autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
@@ -151,7 +159,14 @@ export default function AuthGate({ children }) {
           />
         )}
 
-        {error && <div style={errorBox}>{error}</div>}
+        {mode !== 'forgot' && (
+          <label style={showPwLabel}>
+            <input type="checkbox" checked={showPassword} onChange={(e) => setShowPassword(e.target.checked)} />
+            {t('showPassword')}
+          </label>
+        )}
+
+        {error && <div role="alert" style={errorBox}>{error}</div>}
         {info && <div style={infoBox}>{info}</div>}
 
         {mode === 'signup' && (
@@ -213,6 +228,7 @@ const input = {
   borderRadius: '4px', color: '#e2e8f0', padding: '0.5rem 0.75rem',
   fontSize: '1rem', outline: 'none',
 };
+const showPwLabel = { display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#cbd5e1', fontSize: '0.9rem', cursor: 'pointer', padding: '0.2rem 0' };
 const errorBox = { color: '#ef4444', fontSize: '0.8rem', textAlign: 'center' };
 const infoBox = { color: '#22c55e', fontSize: '0.8rem', textAlign: 'center' };
 const submitBtn = {

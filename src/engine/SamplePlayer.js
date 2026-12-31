@@ -190,7 +190,7 @@ export class SamplePlayer {
     }
     if (!this.masterGain) {
       this.masterGain = this.audioCtx.createGain();
-      this.masterGain.connect(this.audioCtx.destination);
+      this.masterGain.connect(this._bridge?.node ?? this.audioCtx.destination);
     }
     if (this.audioCtx.state === 'suspended') {
       this.audioCtx.resume();
@@ -216,14 +216,53 @@ export class SamplePlayer {
     return false;
   }
 
-  /** Nieuwe context, zonder opnieuw te laden: AudioBuffers horen niet bij een context. */
+  /**
+   * Nieuwe context, zonder opnieuw te laden: AudioBuffers horen niet bij een context.
+   *
+   * Waar het kan (Chrome) via een reserveroute: de context krijgt géén
+   * geluidsapparaat, zodat zijn klok daar niet op kan vastlopen, en een gewoon
+   * audio-element speelt het resultaat af. Dat is de weg die video's gebruiken.
+   */
   replaceContext() {
-    try { this.audioCtx?.close()?.catch(() => {}); } catch (_) { /* al dicht */ }
-    this.audioCtx = null;
-    this.masterGain = null;
+    this._dropContext();
+    const Ctx = window.AudioContext;
+    if (Ctx && 'setSinkId' in Ctx.prototype) {
+      try {
+        this.audioCtx = new Ctx({ latencyHint: 'interactive', sinkId: { type: 'none' } });
+        const node = this.audioCtx.createMediaStreamDestination();
+        const element = new Audio();
+        element.srcObject = node.stream;
+        this._bridge = { node, element };
+        this._bridge.started = element.play().then(() => true, () => false);
+      } catch (e) {
+        errorLog.warn('SamplePlayer', 'bridge unavailable', e?.message);
+        this._dropContext();
+      }
+    }
     this._initCtx();
     this._warmup();
     return this.audioCtx;
+  }
+
+  _dropContext() {
+    try { this.audioCtx?.close()?.catch(() => {}); } catch (_) { /* al dicht */ }
+    if (this._bridge) { this._bridge.element.pause(); this._bridge.element.srcObject = null; }
+    this._bridge = null;
+    this.audioCtx = null;
+    this.masterGain = null;
+  }
+
+  /** Speelt het geluid via de reserveroute, en is die echt begonnen? */
+  async bridgeRuns(maxMs = 2000) {
+    if (!this._bridge) return false;
+    return Promise.race([this._bridge.started, new Promise((r) => setTimeout(() => r(false), maxMs))]);
+  }
+
+  /** Korte code voor bij een foutmelding, zodat een gebruiker hem kan doorgeven. */
+  audioCode() {
+    const c = this.audioCtx;
+    const chrome = /Chrome\/(\d+)/.exec(navigator.userAgent)?.[1] ?? '-';
+    return `${c?.state ?? 'geen'}-${c?.sampleRate ?? 0}-${this._bridge ? 'B' : 'A'}-${chrome}`;
   }
 
   /**
@@ -231,12 +270,8 @@ export class SamplePlayer {
    * Re-decodes all loaded samples into the new context.
    */
   async resetAudioContext() {
-    if (this.audioCtx) {
-      try { this.audioCtx.close(); } catch (_) {}
-    }
+    this._dropContext();
     if (this._keepAliveId) { clearInterval(this._keepAliveId); this._keepAliveId = null; }
-    this.audioCtx = null;
-    this.masterGain = null;
 
     this._initCtx();
     await this.loadAll();
