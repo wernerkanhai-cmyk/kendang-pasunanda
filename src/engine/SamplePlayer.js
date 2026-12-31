@@ -198,6 +198,35 @@ export class SamplePlayer {
   }
 
   /**
+   * Loopt de geluidsklok echt? Chrome kan een context geven die nooit start:
+   * resume() blijft dan eeuwig hangen, zonder fout, en cursor én geluid staan
+   * stil. Daarom wachten we nooit op resume() zelf, maar kijken we of de tijd
+   * vooruitgaat.
+   */
+  async clockRuns(maxMs = 2500) {
+    const ctx = this.audioCtx;
+    if (!ctx || ctx.state === 'closed') return false;
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    const from = ctx.currentTime;
+    const deadline = performance.now() + maxMs;
+    while (performance.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 10));
+      if (ctx.state === 'running' && ctx.currentTime > from) return true;
+    }
+    return false;
+  }
+
+  /** Nieuwe context, zonder opnieuw te laden: AudioBuffers horen niet bij een context. */
+  replaceContext() {
+    try { this.audioCtx?.close()?.catch(() => {}); } catch (_) { /* al dicht */ }
+    this.audioCtx = null;
+    this.masterGain = null;
+    this._initCtx();
+    this._warmup();
+    return this.audioCtx;
+  }
+
+  /**
    * Force-recreate the AudioContext when it's in an unrecoverable state.
    * Re-decodes all loaded samples into the new context.
    */
@@ -274,7 +303,7 @@ export class SamplePlayer {
     if (this.audioCtx.state === 'running') {
       doWarmup();
     } else {
-      this.audioCtx.resume().then(doWarmup);
+      this.audioCtx.resume().then(doWarmup).catch(() => {});
     }
 
     // Keep-alive: silent buffer every 20s so iOS doesn't suspend the context.

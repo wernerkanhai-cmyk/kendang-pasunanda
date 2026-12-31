@@ -125,7 +125,9 @@ function App() {
   const loopRangeRef = useRef(null);
   const [loopedSections, setLoopedSections] = useState([]); // patternIds die in de section-loop zitten
   const [soundsLoading, setSoundsLoading] = useState(true); // tot elke klank speelbaar is
-  const startPendingRef = useRef(false); // Play ingedrukt terwijl de geluiden nog laden
+  const startPendingRef = useRef(false); // Play ingedrukt terwijl we nog op het geluid wachten
+  const audioCheckRef = useRef(null); // lopende controle of het geluid echt start
+  const audioReplacedRef = useRef(false); // context hoogstens één keer vervangen
   const [mutedTrack, setMutedTrack] = useState(null); // null | 'anak' | 'indung'
   const mutedTrackRef = useRef(null);
   const [metronomeMode, setMetronomeMode] = useState(''); // '' | '4' | '8' | 'click' | 'precount'
@@ -451,10 +453,10 @@ function App() {
   const [changePasswordBusy, setChangePasswordBusy] = useState(false);
   const [toast, setToast] = useState(null); // { message, kind: 'info'|'success'|'error' } — auto-dismisses after a short delay
   const toastTimerRef = useRef(null);
-  const showToast = (message, kind = 'success') => {
+  const showToast = (message, kind = 'success', ms = 2200) => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToast({ message, kind });
-    toastTimerRef.current = setTimeout(() => setToast(null), 2200);
+    toastTimerRef.current = setTimeout(() => setToast(null), ms);
   };
   // Momentopname van de laatst opgeslagen of geladen staat. Gebruikt voor de
   // "niet-opgeslagen"-stip én voor de auto-aanmaak verderop.
@@ -1946,27 +1948,39 @@ function App() {
   };
 
 
-  const togglePlay = async () => {
-    // Ensure AudioContext is running — desktop Chrome requires resume() in user-gesture handler.
-    // Een lopende/gesuspendeerde context NIET hermaken (dat gaf geen geluid); alleen
-    // resumen. Enkel als de context écht weg/gesloten is herstellen we 'm.
-    const ctx = schedulerRef.current?.audioCtx;
-    if (!ctx || ctx.state === 'closed') {
-      try {
-        const fresh = await samplerRef.current?.resetAudioContext();
-        if (fresh && schedulerRef.current) schedulerRef.current.setAudioContext(fresh);
-      } catch (_) { /* val terug op de bestaande context */ }
-    }
-    const ctx2 = schedulerRef.current?.audioCtx;
-    // 'suspended' (Chrome/Safari) of 'interrupted' (alleen WebKit/Safari) → hervatten in dit gesture
-    if (ctx2 && ctx2.state !== 'running' && ctx2.state !== 'closed') await ctx2.resume();
+  // Controleert of de browser het geluid echt start. Zo niet: één keer een nieuwe
+  // context proberen (vaker maakt het in Chrome juist erger), en anders zeggen wat
+  // helpt in plaats van stil niets te doen.
+  const ensureAudio = () => {
+    const check = async () => {
+      const sampler = samplerRef.current;
+      if (!sampler) return false;
+      if (await sampler.clockRuns()) return true;
+      if (!audioReplacedRef.current || sampler.audioCtx?.state === 'closed') {
+        audioReplacedRef.current = true;
+        errorLog.warn('App', 'audio clock did not start — replacing context');
+        schedulerRef.current?.setAudioContext(sampler.replaceContext());
+        if (await sampler.clockRuns()) return true;
+      }
+      errorLog.error('App', 'audio clock does not start');
+      showToast(t('audioStuckToast'), 'error', 15000);
+      return false;
+    };
+    audioCheckRef.current ??= check().finally(() => { audioCheckRef.current = null; });
+    return audioCheckRef.current;
+  };
 
-    // Niet stil beginnen: wacht kort tot de geluiden er zijn. Nog eens drukken
-    // tijdens het wachten mag geen tweede start geven.
-    if (!isPlaying && soundsLoading) {
+  const togglePlay = async () => {
+    // Alleen bij starten: het geluid moet lopen en de klanken moeten er zijn. Nog
+    // eens drukken tijdens het wachten mag geen tweede start geven. Stoppen moet
+    // altijd meteen kunnen, ook als het geluid vastzit.
+    if (!isPlaying) {
       if (startPendingRef.current) return;
       startPendingRef.current = true;
-      try { await samplerRef.current?.waitForKit(15000); } finally { startPendingRef.current = false; }
+      try {
+        if (!(await ensureAudio())) return;
+        if (soundsLoading) await samplerRef.current?.waitForKit(15000);
+      } finally { startPendingRef.current = false; }
     }
 
     // Als vox-modus actief is, wacht tot samples geladen zijn
@@ -2245,6 +2259,7 @@ function App() {
     if (symbol !== '.') {
       const trackForSound = activeSlot ? activeSlot.trackId : (naturalTrack || 'anak');
       samplerRef.current?.play(symbol, trackForSound);
+      ensureAudio(); // op de achtergrond: meldt het als de browser stil blijft
     }
     if (isLocked) return;
     if (!inputEnabled) return;
@@ -4009,6 +4024,7 @@ function App() {
             position: 'fixed', bottom: '4.5rem', left: '50%', transform: 'translateX(-50%)',
             background: toast.kind === 'error' ? '#7f1d1d' : '#1d4ed8',
             color: '#fff', padding: '0.55rem 1.1rem', borderRadius: '8px',
+            width: 'max-content', maxWidth: 'min(90vw, 480px)', textAlign: 'center',
             fontSize: '0.85rem', fontWeight: 'bold',
             boxShadow: '0 6px 24px rgba(0,0,0,0.45)',
             zIndex: 9500, pointerEvents: 'none',
