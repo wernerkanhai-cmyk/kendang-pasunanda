@@ -3204,6 +3204,7 @@ function App() {
                       <div style={{ color: isOnline ? '#22c55e' : '#f87171', fontSize: '0.7rem', marginBottom: '0.3rem' }}>
                         ● {isOnline ? t('online') : t('offlineCache')}
                       </div>
+                      <a href={`/privacy.html#${language}`} target="_blank" rel="noreferrer" style={{ color: '#94a3b8', fontSize: '0.75rem', marginBottom: '0.3rem' }}>{t('privacyLink')}</a>
                       {!changePasswordOpen ? (
                         <button
                           onClick={() => setChangePasswordOpen(true)}
@@ -4103,6 +4104,8 @@ function App() {
                 <div style={{ fontWeight: 'bold', fontSize: '1.4rem', color: '#f1f5f9' }}>Kendang Pasunanda</div>
               </div>
               <div style={{ overflowY: 'auto', padding: '1.2rem 1.4rem', color: '#cbd5e1', fontSize: '0.85rem', lineHeight: 1.7, whiteSpace: 'pre-line' }}>
+                <div style={{ fontWeight: 'bold', color: '#f1f5f9' }}>{t('introTitle')}</div>
+                <div style={{ marginBottom: '1.2rem' }}>{t('introBody')}</div>
                 {credits.body}
               </div>
               <div style={{ padding: '0.8rem 1.4rem 1.1rem', borderTop: '1px solid #334155', display: 'flex', justifyContent: 'flex-end' }}>
