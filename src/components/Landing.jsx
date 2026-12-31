@@ -10,7 +10,7 @@ const FEATURES = ['Write', 'Practice', 'Vox', 'Device'];
  * children binnen (AuthGate blijft de eigenaar) en staat bovenaan, zodat
  * bestaande gebruikers niet hoeven te zoeken.
  */
-export default function Landing({ children, onTry }) {
+export default function Landing({ children, onTry, tryLabel }) {
   const t = useT();
   const { language, setLanguage } = useLanguage();
 
@@ -54,7 +54,7 @@ export default function Landing({ children, onTry }) {
         <div>
           <h2>{t('landingDrumsTitle')}</h2>
           <p>{t('landingDrumsBody')}</p>
-          <button type="button" className="landing-try" onClick={onTry}>{t('landingTry')}</button>
+          <button type="button" className="landing-try" onClick={onTry}>{tryLabel ?? t('landingTry')}</button>
         </div>
       </section>
 

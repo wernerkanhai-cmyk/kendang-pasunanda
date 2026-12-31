@@ -4,7 +4,7 @@ import { useT, useLanguage } from '../i18n';
 import Landing from './Landing';
 
 export default function AuthGate({ children }) {
-  const { user, loading, recoveryMode, signIn, signUp, resetPassword, setNewPassword } = useAuth();
+  const { user, loading, recoveryMode, entered, enterApp, signIn, signUp, signOut, resetPassword, setNewPassword } = useAuth();
   const [mode, setMode] = useState('signin'); // 'signin' | 'signup' | 'forgot'
   const [recoveryPw, setRecoveryPw] = useState('');
   const [recoveryPw2, setRecoveryPw2] = useState('');
@@ -59,7 +59,20 @@ export default function AuthGate({ children }) {
     );
   }
 
-  if (user) return children;
+  if (user && entered) return children;
+
+  if (user) {
+    return (
+      <Landing onTry={enterApp} tryLabel={t('openAppBtn')}>
+        <form onSubmit={(e) => { e.preventDefault(); enterApp(); }} style={form}>
+          <div style={title}>{t('welcomeBack')}</div>
+          <div style={{ ...subtitle, overflowWrap: 'anywhere' }}>{t('signedInAs')(user.email)}</div>
+          <button type="submit" style={submitBtn}>{t('openAppBtn')}</button>
+          <button type="button" onClick={signOut} style={signupBtn}>{t('logoutBtn')}</button>
+        </form>
+      </Landing>
+    );
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
