@@ -1958,12 +1958,15 @@ function App() {
       if (await sampler.clockRuns()) return true;
       if (!audioReplacedRef.current || sampler.audioCtx?.state === 'closed') {
         audioReplacedRef.current = true;
-        errorLog.warn('App', 'audio clock did not start — replacing context');
+        errorLog.warn('App', 'audio clock did not start — replacing context', sampler.audioCode());
         schedulerRef.current?.setAudioContext(sampler.replaceContext());
-        if (await sampler.clockRuns()) return true;
+        if (await sampler.clockRuns()) {
+          if (!sampler._bridge) return true;
+          if (await sampler.bridgeRuns()) { showToast(t('audioBridgeToast'), 'info', 8000); return true; }
+        }
       }
-      errorLog.error('App', 'audio clock does not start');
-      showToast(t('audioStuckToast'), 'error', 15000);
+      errorLog.error('App', 'audio clock does not start', sampler.audioCode());
+      showToast(`${t('audioStuckToast')} (${sampler.audioCode()})`, 'error', 20000);
       return false;
     };
     audioCheckRef.current ??= check().finally(() => { audioCheckRef.current = null; });
