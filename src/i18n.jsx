@@ -42,6 +42,9 @@ export const T = {
     // ── Welkomstpagina + introductietekst ──
     landingLead: "Write, hear and practise Sundanese kendang patterns, in the notation teachers use.",
     landingTry: "Try it free",
+    welcomeBack: "Welcome back",
+    signedInAs: (email) => `You are logged in as ${email}`,
+    openAppBtn: "Open the app",
     introTitle: "Free during the introduction",
     introBody: "Everything is open now, including edit mode. Later, edit mode will become a paid option. Practice mode stays free. We will tell you in the app before anything changes.",
     landingShotAlt: "The app showing kendang notation for anak and indung, with the drum pad open",
@@ -367,6 +370,9 @@ export const T = {
     // ── Welkomstpagina + introductietekst ──
     landingLead: "Schrijf, beluister en oefen Sundanese kendangpatronen, in de notatie die docenten gebruiken.",
     landingTry: "Probeer gratis",
+    welcomeBack: "Welkom terug",
+    signedInAs: (email) => `Je bent ingelogd als ${email}`,
+    openAppBtn: "Open de app",
     introTitle: "Gratis tijdens de introductie",
     introBody: "Alles staat nu open, ook de edit mode. Later wordt de edit mode een betaalde optie. De oefenmodus blijft gratis. We laten het in de app weten voordat er iets verandert.",
     landingShotAlt: "De app met kendangnotatie voor anak en indung, en de drumpad geopend",
@@ -676,6 +682,9 @@ export const T = {
     // ── Welkomstpagina + introductietekst ──
     landingLead: "Tulis, dengarkan, dan latih pola kendang Sunda dengan notasi yang digunakan para guru.",
     landingTry: "Coba gratis",
+    welcomeBack: "Selamat datang kembali",
+    signedInAs: (email) => `Anda masuk sebagai ${email}`,
+    openAppBtn: "Buka aplikasi",
     introTitle: "Gratis selama masa perkenalan",
     introBody: "Saat ini semua fitur terbuka, termasuk mode edit. Nanti mode edit akan menjadi pilihan berbayar. Mode latihan tetap gratis. Kami akan memberi tahu Anda di aplikasi sebelum ada perubahan.",
     landingShotAlt: "Aplikasi menampilkan notasi kendang untuk anak dan indung, dengan drum pad terbuka",
