@@ -57,3 +57,21 @@ describe('SamplePlayer laden', () => {
     expect(p._trigger).toHaveBeenCalledTimes(20);
   });
 });
+
+describe('SamplePlayer geluidsklok', () => {
+  const withCtx = (ctx) => { const p = new SamplePlayer(); p.audioCtx = ctx; return p; };
+
+  it('ziet een lopende klok', async () => {
+    let time = 0;
+    expect(await withCtx({ state: 'running', get currentTime() { return time++; } }).clockRuns(200)).toBe(true);
+  });
+
+  it('blijft niet hangen op een resume() die nooit klaar is', async () => {
+    const p = withCtx({ state: 'suspended', currentTime: 0, resume: () => new Promise(() => {}) });
+    expect(await p.clockRuns(50)).toBe(false);
+  });
+
+  it('herkent een context die "running" zegt maar stilstaat', async () => {
+    expect(await withCtx({ state: 'running', currentTime: 3 }).clockRuns(50)).toBe(false);
+  });
+});
