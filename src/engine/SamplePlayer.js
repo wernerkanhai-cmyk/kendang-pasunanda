@@ -106,6 +106,13 @@ export const SYMBOL_TO_SOUND = {
   'F': 'peung',
 };
 
+// Zo lang na een tik mag een nog ladend geluid alsnog klinken. Later hoort het
+// niet meer bij de slag.
+const LATE_TAP_MS = 1000;
+
+/** Opnamenummer van een sample-key ("anak_dong_03" → 3); zonder nummer → 1. */
+export const variantOf = (key) => Number(/_(\d+)$/.exec(key)?.[1] ?? 1);
+
 // ----- SamplePlayer ----------------------------------------------------------
 
 export class SamplePlayer {
@@ -117,6 +124,9 @@ export class SamplePlayer {
     this.settings   = {};
     this.sampleSet  = 'kendang';   // 'kendang' | 'vox'
     this._voxLoadPromise = null;
+    this._pending   = new Map();   // key → lopende laadbeurt
+    // Klaar zodra van elke instrumentklank één opname binnen is.
+    this._kitReady  = new Promise((resolve) => { this.markKitReady = resolve; });
 
     // Pack-state
     this.instrumentPack = null;
@@ -166,6 +176,12 @@ export class SamplePlayer {
   /** Wacht tot vox samples geladen zijn (resolved direct als al klaar of niet van toepassing). */
   waitForVox() {
     return this._voxLoadPromise || Promise.resolve();
+  }
+
+  /** Wacht tot elke klank speelbaar is, maar nooit langer dan maxMs. */
+  waitForKit(maxMs = Infinity) {
+    if (maxMs === Infinity) return this._kitReady;
+    return Promise.race([this._kitReady, new Promise((r) => setTimeout(r, maxMs))]);
   }
 
   _initCtx() {
@@ -223,11 +239,14 @@ export class SamplePlayer {
       errorLog.warn('SamplePlayer', 'loadAll without instrument pack — nothing to load');
       return;
     }
-    const promises = [];
-    for (const [key, url] of Object.entries(this._instrumentUrls)) {
-      promises.push(this._load(key, url, this.buffers));
-    }
-    await Promise.allSettled(promises);
+    // Eerst van elke klank één opname, zodat de hele set snel speelbaar is; de
+    // variaties volgen daarna. Alles tegelijk laten laden houdt op een trage
+    // verbinding alle pads tientallen seconden stil.
+    const entries = Object.entries(this._instrumentUrls);
+    const loadSet = (set) => Promise.allSettled(set.map(([key, url]) => this._load(key, url, this.buffers)));
+    await loadSet(entries.filter(([key]) => variantOf(key) === 1));
+    this.markKitReady();
+    await loadSet(entries.filter(([key]) => variantOf(key) !== 1));
     this._warmup();
   }
 
@@ -299,7 +318,15 @@ export class SamplePlayer {
     return 0;
   }
 
-  async _load(key, url, target) {
+  /** Laad één sample; loopt die laadbeurt al, dan delen we hem. */
+  _load(key, url, target) {
+    if (!this._pending.has(key)) {
+      this._pending.set(key, this._fetchSample(key, url, target).finally(() => this._pending.delete(key)));
+    }
+    return this._pending.get(key);
+  }
+
+  async _fetchSample(key, url, target) {
     try {
       const res = await fetch(url);
       if (!res.ok) { errorLog.warn('SamplePlayer', '404 loading sample', url); return; }
@@ -360,26 +387,45 @@ export class SamplePlayer {
   }
 
   _playSingle(sound, track, when, trackGain) {
-    const variants = this._variantsFor(this.sampleSet);
-    const n = String(Math.floor(Math.random() * variants) + 1).padStart(2, '0');
     const s = this.settings.tracks?.[track]?.[sound]
            || DEFAULT_SOUND_SETTINGS.tracks?.[track]?.[sound]
            || PER_SOUND_DEFAULT;
     const gain = (s.gain ?? 1.0) * trackGain;
 
     if (this.sampleSet === 'vox') {
-      const voxKey = `vox_${track}_${sound}_${n}`;
-      if (this.voxBuffers[voxKey]) {
+      const voxKey = this._pickLoaded(`vox_${track}_${sound}`, 'vox', this.voxBuffers);
+      if (voxKey) {
         this._trigger(voxKey, when, gain, s.pitch ?? 1.0, this.voxBuffers);
-      } else {
-        // Fallback naar instrument-buffer als vox nog niet geladen / sample mist
-        const key = `${track}_${sound}_${n}`;
-        this._trigger(key, when, gain, s.pitch ?? 1.0, this.buffers);
+        return;
       }
-    } else {
-      const key = `${track}_${sound}_${n}`;
-      this._trigger(key, when, gain, s.pitch ?? 1.0, this.buffers);
+      // Fallback naar instrument-buffer als vox nog niet geladen / sample mist
     }
+    const base = `${track}_${sound}`;
+    const key = this._pickLoaded(base, 'kendang', this.buffers);
+    if (key) this._trigger(key, when, gain, s.pitch ?? 1.0, this.buffers);
+    else if (!when) this._playWhenLoaded(`${base}_01`, gain, s.pitch ?? 1.0);
+  }
+
+  /** Willekeurige opname uit wat al geladen is, of null als er nog niets is. */
+  _pickLoaded(base, set, buffers) {
+    const keys = [];
+    for (let i = 1; i <= this._variantsFor(set); i++) {
+      const key = `${base}_${String(i).padStart(2, '0')}`;
+      if (buffers[key]) keys.push(key);
+    }
+    return keys.length ? keys[Math.floor(Math.random() * keys.length)] : null;
+  }
+
+  /**
+   * Live tik op een klank die nog niet binnen is: speel hem zodra hij er is, als
+   * dat snel genoeg gebeurt. Een eerder mislukte download krijgt zo een nieuwe kans.
+   */
+  async _playWhenLoaded(key, gain, pitch) {
+    const url = this._instrumentUrls[key];
+    if (!url) return;
+    const tappedAt = performance.now();
+    await this._load(key, url, this.buffers);
+    if (performance.now() - tappedAt <= LATE_TAP_MS) this._trigger(key, 0, gain, pitch, this.buffers);
   }
 
   _playVoxCombo(combo, track, when, trackGain) {

@@ -124,6 +124,8 @@ function App() {
   const [loopRange, setLoopRange] = useState(null); // { patternId, startSlot, endSlot } local slots
   const loopRangeRef = useRef(null);
   const [loopedSections, setLoopedSections] = useState([]); // patternIds die in de section-loop zitten
+  const [soundsLoading, setSoundsLoading] = useState(true); // tot elke klank speelbaar is
+  const startPendingRef = useRef(false); // Play ingedrukt terwijl de geluiden nog laden
   const [mutedTrack, setMutedTrack] = useState(null); // null | 'anak' | 'indung'
   const mutedTrackRef = useRef(null);
   const [metronomeMode, setMetronomeMode] = useState(''); // '' | '4' | '8' | 'click' | 'precount'
@@ -1459,8 +1461,11 @@ function App() {
         await sampler.loadAll();
       } catch (e) {
         errorLog.error('App', 'pack load failed', e?.message || String(e));
+        sampler.markKitReady(); // niet blijven wachten op iets dat niet komt
       }
     })();
+    let mounted = true;
+    sampler.waitForKit().then(() => { if (mounted) setSoundsLoading(false); });
 
     // Helper: map global slot → { pattern, localSlot }
     const resolveSlot = (globalSlot) => {
@@ -1581,6 +1586,7 @@ function App() {
     resetPlayback();
 
     return () => {
+      mounted = false;
       schedulerRef.current.stop();
       UNLOCK_EVENTS.forEach(([type]) => window.removeEventListener(type, unlockAudio));
       window.removeEventListener('pageshow', onPageShow);
@@ -1954,6 +1960,14 @@ function App() {
     const ctx2 = schedulerRef.current?.audioCtx;
     // 'suspended' (Chrome/Safari) of 'interrupted' (alleen WebKit/Safari) → hervatten in dit gesture
     if (ctx2 && ctx2.state !== 'running' && ctx2.state !== 'closed') await ctx2.resume();
+
+    // Niet stil beginnen: wacht kort tot de geluiden er zijn. Nog eens drukken
+    // tijdens het wachten mag geen tweede start geven.
+    if (!isPlaying && soundsLoading) {
+      if (startPendingRef.current) return;
+      startPendingRef.current = true;
+      try { await samplerRef.current?.waitForKit(15000); } finally { startPendingRef.current = false; }
+    }
 
     // Als vox-modus actief is, wacht tot samples geladen zijn
     if (sampleSetRef.current === 'vox') {
@@ -3775,6 +3789,7 @@ function App() {
           >
             <span style={{ letterSpacing: '1px' }}>⠿</span>
             <span style={{ color: '#86efac' }}>{t('instrument')}</span>
+            {soundsLoading && <span role="status" style={{ color: '#fbbf24' }}>{t('soundsLoading')}</span>}
             <span
               onClick={(e) => { e.stopPropagation(); setDrumCollapsed(c => !c); }}
               onMouseDown={(e) => e.stopPropagation()}
