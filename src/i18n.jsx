@@ -128,6 +128,7 @@ export const T = {
     // Instrument panel
     instrument: 'Instrument',
     padTab: 'Pad',
+    soundsLoading: 'Loading sounds…',
     soundTab: 'Sound',
     showLegend: 'Show legend',
     hideLegend: 'Hide legend',
@@ -447,6 +448,7 @@ export const T = {
     appSubtitle: 'Sequencer & Solfège',
     instrument: 'Instrument',
     padTab: 'Pad',
+    soundsLoading: 'Geluiden laden…',
     soundTab: 'Geluid',
     showLegend: 'Toon legenda',
     hideLegend: 'Verberg legenda',
@@ -759,6 +761,7 @@ export const T = {
     appSubtitle: 'Sequencer & Solfège',
     instrument: 'Instrumen',
     padTab: 'Pad',
+    soundsLoading: 'Memuat suara…',
     soundTab: 'Suara',
     showLegend: 'Tampilkan legenda',
     hideLegend: 'Sembunyikan legenda',
