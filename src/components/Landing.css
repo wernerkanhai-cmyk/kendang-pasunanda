@@ -34,7 +34,6 @@
 .landing-intro { margin-top: 1.75rem; }
 .landing-intro h2 { color: var(--red); }
 .landing-intro p { margin-top: 0.3rem; }
-.landing-name { margin-top: 1.25rem; font-size: 0.95rem; color: #4b5563; }
 
 /* De app staat half op rood, half op wit. */
 .landing-stage {
@@ -75,6 +74,7 @@
 .landing-footer p { max-width: 1160px; margin: 0 auto; }
 .landing-footer p + p { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-top: 1.2rem; }
 .landing-footer a { color: #fff; }
+.landing-footer .landing-name { display: block; margin-top: 0.75rem; font-size: 0.8rem; color: #9ca3af; }
 
 @media (max-width: 760px) {
   .landing-hero, .landing-features, .landing-drums { grid-template-columns: minmax(0, 1fr); }
