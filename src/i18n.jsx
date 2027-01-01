@@ -45,6 +45,7 @@ export const T = {
     // ── Welkomstpagina + introductietekst ──
     landingLead: "Write, hear and practise Sundanese kendang patterns, in the notation teachers use.",
     landingTry: "Try it free",
+    landingName: "Pasunanda comes from Pasundan, the land of the Sundanese, and ananda, Sanskrit for joy.",
     welcomeBack: "Welcome back",
     signedInAs: (email) => `You are logged in as ${email}`,
     openAppBtn: "Open the app",
@@ -378,6 +379,7 @@ export const T = {
     // ── Welkomstpagina + introductietekst ──
     landingLead: "Schrijf, beluister en oefen Sundanese kendangpatronen, in de notatie die docenten gebruiken.",
     landingTry: "Probeer gratis",
+    landingName: "Pasunanda komt van Pasundan, het land van de Sundanezen, en ananda, Sanskriet voor vreugde.",
     welcomeBack: "Welkom terug",
     signedInAs: (email) => `Je bent ingelogd als ${email}`,
     openAppBtn: "Open de app",
@@ -695,6 +697,7 @@ export const T = {
     // ── Welkomstpagina + introductietekst ──
     landingLead: "Tulis, dengarkan, dan latih pola kendang Sunda dengan notasi yang digunakan para guru.",
     landingTry: "Coba gratis",
+    landingName: "Pasunanda berasal dari Pasundan, tanah orang Sunda, dan ananda, kata Sanskerta yang berarti sukacita.",
     welcomeBack: "Selamat datang kembali",
     signedInAs: (email) => `Anda masuk sebagai ${email}`,
     openAppBtn: "Buka aplikasi",

@@ -32,6 +32,7 @@ export default function Landing({ children, onTry, tryLabel }) {
             <h2>{t('introTitle')}</h2>
             <p>{t('introBody')}</p>
           </div>
+          <p className="landing-name">{t('landingName')}</p>
         </div>
         <div className="landing-form">{children}</div>
       </header>
